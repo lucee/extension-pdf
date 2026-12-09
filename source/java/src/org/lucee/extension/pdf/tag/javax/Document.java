@@ -74,7 +74,7 @@ public final class Document extends BodyTagImpl implements AbsDoc {
 	private String userpassword = "";
 	private int scale = -1;
 
-	// TODO impl. tag Document backgroundvisible,fontembed,scale
+	// TODO impl. tag Document backgroundvisible,fontembed
 	private boolean backgroundvisible;
 	private File fontdir = null;
 
@@ -212,6 +212,9 @@ public final class Document extends BodyTagImpl implements AbsDoc {
 			}
 			if (attrSrcfile != null) {
 				_document.setSrcfile(attrSrcfile);
+			}
+			if (scale > 0) {
+				_document.setScale(scale);
 			}
 			if (attrUserAgent != null) {
 				_document.setUserAgent(attrUserAgent);
@@ -640,6 +643,7 @@ public final class Document extends BodyTagImpl implements AbsDoc {
 		document.setLocalUrl(getPDFDocument().getLocalUrl());
 		document.setFontDirectory(getPDFDocument().getFontDirectory());
 		document.setFontembed(getPDFDocument().getFontembed() ? PDFDocument.FONT_EMBED_YES : PDFDocument.FONT_EMBED_NO);
+		document.setScale(getPDFDocument().getScale());
 
 		// Apply cfdocument's orientation to cfdocumentsections that don't have one
 		// specified.
