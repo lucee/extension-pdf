@@ -27,7 +27,7 @@ component extends="org.lucee.cfml.test.LuceeTestCase" labels="pdf" {
 					documentsection name="Chapter Two" {
 						writeOutput( "<h1>Chapter Two</h1><p>Second chapter.</p>" );
 						documentitem type="bookmark" name="Inner bookmark";
-						writeOutput( "<p>After inner bookmark.</p>" );
+						writeOutput( "<p>After the bookmark.</p>" );
 					}
 				}
 				pdf action="extractBookmarks" source="#file#" name="local.bm";
