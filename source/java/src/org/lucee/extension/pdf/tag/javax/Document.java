@@ -706,6 +706,17 @@ public final class Document extends BodyTagImpl implements AbsDoc {
 
 	@Override
 	public int doEndTag() {
+		// a tag without body (e.g. document srcfile="..."; in script) never calls doAfterBody, so the
+		// document from src/srcfile is rendered here
+		if (pdf == null && (attrSrcfile != null || !Util.isEmpty(attrSrc, true))) {
+			try {
+				getPDFDocument();
+				_doAfterBody();
+			}
+			catch (Exception e) {
+				throw engine.getExceptionUtil().createPageRuntimeException(engine.getCastUtil().toPageException(e));
+			}
+		}
 		return EVAL_PAGE;
 	}
 
