@@ -30,6 +30,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import org.lucee.extension.pdf.PDFDocument;
 import org.lucee.extension.pdf.PDFPageMark;
@@ -253,6 +257,92 @@ public final class FSPDFDocument extends PDFDocument {
 		pc.forceWrite("<p class=\"pagebreak\"/>");
 	}
 
+	private static final String BOOKMARK_ID_PREFIX = "luceefsbm";
+
+	// cfdocumentitem type="bookmark" in this document: {name, anchor id}
+	private final List<String[]> explicitBookmarks = new ArrayList<String[]>();
+
+	@Override
+	public void bookmark(PageContext pc, String name) throws IOException {
+		String id = BOOKMARK_ID_PREFIX + explicitBookmarks.size();
+		explicitBookmarks.add(new String[] { name, id });
+		pc.forceWrite("<a id=\"" + id + "\"></a>");
+	}
+
+	@Override
+	public boolean hasExplicitBookmarks() {
+		return !explicitBookmarks.isEmpty();
+	}
+
+	/**
+	 * Flying Saucer creates the outline from the &lt;bookmarks&gt; element in the head. Without it, it
+	 * falls back to the html headings, so when the document has cfdocumentitem bookmarks the headings
+	 * (with htmlbookmark=true) are added as well, in document order and nested by heading level, the
+	 * cfdocumentitem bookmarks below the heading they follow.
+	 */
+	private void addBookmarks(Document doc, Element head, Element body) {
+		if (explicitBookmarks.isEmpty()) return;
+		Map<String, String> names = new HashMap<String, String>();
+		for (String[] bm: explicitBookmarks) {
+			names.put(bm[1], bm[0]);
+		}
+
+		Element root = doc.createElement("bookmarks");
+		// stack of open bookmark elements and their level (1-6 headings, 7 for cfdocumentitem)
+		List<Element> parents = new ArrayList<Element>();
+		List<Integer> levels = new ArrayList<Integer>();
+		boolean headings = getHtmlBookmark();
+		int headingIndex = 0;
+
+		List<Element> elements = new ArrayList<Element>();
+		collect(body, elements, headings);
+		for (Element el: elements) {
+			String name, href;
+			int level;
+			String tag = el.getNodeName().toLowerCase();
+			if ("a".equals(tag)) {
+				href = el.getAttribute("id");
+				name = names.get(href);
+				level = 7;
+			}
+			else {
+				name = el.getTextContent() == null ? "" : el.getTextContent().trim();
+				if (name.isEmpty()) continue;
+				href = el.getAttribute("id");
+				if (Util.isEmpty(href)) {
+					href = BOOKMARK_ID_PREFIX + "h" + (headingIndex++);
+					el.setAttribute("id", href);
+				}
+				level = tag.charAt(1) - '0';
+			}
+			while (!levels.isEmpty() && levels.get(levels.size() - 1) >= level) {
+				levels.remove(levels.size() - 1);
+				parents.remove(parents.size() - 1);
+			}
+			Element bm = doc.createElement("bookmark");
+			bm.setAttribute("name", name);
+			bm.setAttribute("href", "#" + href);
+			(parents.isEmpty() ? root : parents.get(parents.size() - 1)).appendChild(bm);
+			parents.add(bm);
+			levels.add(level);
+		}
+		head.appendChild(root);
+	}
+
+	private void collect(Node node, List<Element> elements, boolean headings) {
+		NodeList children = node.getChildNodes();
+		int len = children.getLength();
+		for (int i = 0; i < len; i++) {
+			Node n = children.item(i);
+			if (!(n instanceof Element)) continue;
+			Element el = (Element) n;
+			String tag = el.getNodeName().toLowerCase();
+			if ("a".equals(tag) && el.getAttribute("id").startsWith(BOOKMARK_ID_PREFIX)) elements.add(el);
+			else if (headings && tag.length() == 2 && tag.charAt(0) == 'h' && tag.charAt(1) >= '1' && tag.charAt(1) <= '6') elements.add(el);
+			collect(el, elements, headings);
+		}
+	}
+
 	private Document parseHTML(InputSource is, Margin margin, Dimension dimension, int pageOffset, boolean addHF) throws IOException, SAXException, PageException {
 		Document doc = XMLUtil.parseHTML(is);
 
@@ -314,6 +404,7 @@ public final class FSPDFDocument extends PDFDocument {
 		head.appendChild(style);
 
 		moveStyleScript(head, body);
+		addBookmarks(doc, head, body);
 		return doc;
 	}
 
