@@ -147,6 +147,11 @@ class PDFByInnerReflection implements PDFBy {
 	}
 
 	@Override
+	public void applyLicense(Config config) {
+		Pd4mlLicense.apply(config, pd4ml);
+	}
+
+	@Override
 	public void enableTableBreaks(boolean b) throws PageException {
 		invoke(pd4ml, "enableTableBreaks", b);
 	}
