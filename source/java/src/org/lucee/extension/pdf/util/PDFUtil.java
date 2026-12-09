@@ -428,6 +428,8 @@ public class PDFUtil {
 			int p;
 
 			PDFRenderer pdfRender = new PDFRenderer(pdDoc);
+			// decode page images near the thumbnail resolution instead of at full size
+			pdfRender.setSubsamplingAllowed(true);
 
 			while (it.hasNext()) {
 				p = it.next();
