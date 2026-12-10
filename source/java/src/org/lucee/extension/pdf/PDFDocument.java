@@ -772,6 +772,21 @@ public abstract class PDFDocument {
 
 	public abstract void pageBreak(PageContext pc) throws IOException;
 
+	/**
+	 * writes the marker for a cfdocumentitem type="bookmark" into the document body.
+	 */
+	public void bookmark(PageContext pc, String name) throws IOException {
+		pc.forceWrite("<pd4ml:bookmark>" + name + "</pd4ml:bookmark>");
+	}
+
+	/**
+	 * @return true if the body contains bookmarks defined with cfdocumentitem type="bookmark" that
+	 *         end up in the outline of the rendered PDF
+	 */
+	public boolean hasExplicitBookmarks() {
+		return false;
+	}
+
 	public abstract String handlePageNumbers(String html);
 
 	public void setPageOffset(int pageOffset) {

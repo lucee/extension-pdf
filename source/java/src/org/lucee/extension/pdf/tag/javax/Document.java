@@ -898,7 +898,8 @@ public final class Document extends BodyTagImpl implements AbsDoc {
 					}
 					else parent = null;
 
-					if (doHtmlBookmarks) {
+					// outline of the rendered document: html headings and/or cfdocumentitem type="bookmark"
+					if (doHtmlBookmarks || pdfDocs[doc].hasExplicitBookmarks()) {
 						java.util.List pageBM = SimpleBookmark.getBookmark(pdfReaders[doc]);
 						if (pageBM != null) {
 							if (totalPage > 0) SimpleBookmark.shiftPageNumbers(pageBM, totalPage, null);
