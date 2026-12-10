@@ -31,6 +31,13 @@ import java.io.OutputStream;
 import java.net.MalformedURLException;
 import java.net.URL;
 
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
+import org.apache.pdfbox.util.Matrix;
 import org.lucee.extension.pdf.PDFDocument;
 import org.lucee.extension.pdf.PDFPageMark;
 import org.lucee.extension.pdf.util.ClassUtil;
@@ -90,6 +97,15 @@ public final class FSPDFDocument extends PDFDocument {
 
 		Margin margin = new Margin(this, unitFactor, margintop, marginbottom, marginleft, marginright);
 
+		// scale: render on a page enlarged by 100/scale, then scale every page back down to the requested
+		// size, so the content (not the page) ends up smaller
+		boolean scaled = scale > 0 && scale < 100;
+		if (scaled) {
+			double factor = 100D / scale;
+			dimension = new Dimension((int) Math.round(dimension.getWidth() * factor), (int) Math.round(dimension.getHeight() * factor));
+			margin.setScaleFactor(factor);
+		}
+
 		if ((margin.getLeftAsPoint() + margin.getRightAsPoint()) > dimension.getWidth()) throw engine.getExceptionUtil().createApplicationException(
 				"current document width (" + engine.getCastUtil().toString(dimension.getWidth()) + " point) is smaller that specified horizontal margin  ("
 						+ engine.getCastUtil().toString(margin.getLeftAsPoint() + margin.getRightAsPoint()) + " point).",
@@ -115,7 +131,38 @@ public final class FSPDFDocument extends PDFDocument {
 		finally {
 			engine.getIOUtil().closeSilent(baos);
 		}
+		if (scaled) return scalePages(baos.toByteArray(), scale / 100F);
 		return baos.toByteArray();
+	}
+
+	/**
+	 * Scales the content of every page by the given factor and shrinks the page to match, link
+	 * annotations are moved along so they stay on top of their content.
+	 */
+	private static byte[] scalePages(byte[] pdf, float factor) throws IOException {
+		PDDocument doc = Loader.loadPDF(pdf);
+		try {
+			Matrix matrix = Matrix.getScaleInstance(factor, factor);
+			for (PDPage page: doc.getPages()) {
+				PDRectangle box = page.getMediaBox();
+				try (PDPageContentStream cs = new PDPageContentStream(doc, page, PDPageContentStream.AppendMode.PREPEND, false)) {
+					cs.transform(matrix);
+				}
+				PDRectangle scaledBox = new PDRectangle(box.getLowerLeftX() * factor, box.getLowerLeftY() * factor, box.getWidth() * factor, box.getHeight() * factor);
+				page.setMediaBox(scaledBox);
+				page.setCropBox(scaledBox);
+				for (PDAnnotation annot: page.getAnnotations()) {
+					PDRectangle r = annot.getRectangle();
+					if (r != null) annot.setRectangle(new PDRectangle(r.getLowerLeftX() * factor, r.getLowerLeftY() * factor, r.getWidth() * factor, r.getHeight() * factor));
+				}
+			}
+			ByteArrayOutputStream out = new ByteArrayOutputStream();
+			doc.save(out);
+			return out.toByteArray();
+		}
+		finally {
+			doc.close();
+		}
 	}
 
 	private void content(ITextRenderer renderer, PageContext pc, OutputStream os, Margin margin, Dimension dimension, int pageOffset)

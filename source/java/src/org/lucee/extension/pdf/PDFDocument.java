@@ -157,6 +157,8 @@ public abstract class PDFDocument {
 	protected boolean htmlBookmark;
 	protected final CFMLEngine engine;
 	protected File fontDirectory;
+	// cfdocument scale (1-99), -1 or 100 means no scaling
+	protected int scale = -1;
 	private int pageOffset;
 	private int pages;
 	private List<Resource> tempFiles = new ArrayList<>();
@@ -369,6 +371,14 @@ public abstract class PDFDocument {
 
 		}
 		tempFiles.iterator();
+	}
+
+	public final void setScale(int scale) {
+		this.scale = scale;
+	}
+
+	public final int getScale() {
+		return scale;
 	}
 
 	public final PDFPageMark getHeader() {
