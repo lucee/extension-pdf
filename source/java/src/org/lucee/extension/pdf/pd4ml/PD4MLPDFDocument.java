@@ -288,11 +288,11 @@ public final class PD4MLPDFDocument extends PDFDocument {
 
 	@Override
 	public String handlePageNumbers(String html) {
-		html = Util.replace(html.trim(), "{currentsectionpagenumber}", "${page}", false);
-		html = Util.replace(html, "{totalsectionpagecount}", "${total}", false);
+		html = Util.replace(html.trim(), "{currentsectionpagenumber}", "$[page]", false);
+		html = Util.replace(html, "{totalsectionpagecount}", "$[total]", false);
 
-		html = Util.replace(html.trim(), "{currentpagenumber}", "${page}", false);
-		html = Util.replace(html, "{totalpagecount}", "${total}", false);
+		html = Util.replace(html.trim(), "{currentpagenumber}", "$[page]", false);
+		html = Util.replace(html, "{totalpagecount}", "$[total]", false);
 		return html;
 	}
 
