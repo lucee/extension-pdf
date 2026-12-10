@@ -84,6 +84,14 @@ jobs:
           repository: lucee/lucee
           path: lucee
 
+      # Lucee 8 is compiled for Java 21, so its test run needs a Java 21 runtime (the extension itself is still built with Java 11 above)
+      - name: Set up JDK 21 for Lucee 8
+        if: ${{ startsWith(matrix.lucee.query, '8.') || startsWith(matrix.lucee.version, 'light-8.') }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
       - name: Run Lucee Test Suite
         uses: lucee/script-runner@main
         with:
@@ -92,7 +100,8 @@ jobs:
           luceeVersion: ${{ matrix.lucee.version }}
           luceeVersionQuery: ${{ matrix.lucee.query }}
           extensionDir: ${{ github.workspace }}/target
-          extensions:  B737ABC4-D43F-4D91-8E8E973E37C40D1B # image extension
+          # image extension; the latest 3.1 needs Lucee 7.1+, so Lucee 7.0 gets 3.0.1.1 (the newest version that still supports 7.0)
+          extensions: ${{ (startsWith(matrix.lucee.query, '7.0') || startsWith(matrix.lucee.version, 'light-7.0.')) && 'B737ABC4-D43F-4D91-8E8E973E37C40D1B;version=3.0.1.1' || 'B737ABC4-D43F-4D91-8E8E973E37C40D1B' }}
 
         env:
           testLabels: pdf
