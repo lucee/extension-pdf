@@ -34,7 +34,10 @@ import java.util.Iterator;
 import java.util.Map.Entry;
 import java.util.Set;
 
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
+import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.lucee.extension.pdf.PDFStruct;
 import org.lucee.extension.pdf.tag.Constants;
 import org.lucee.extension.pdf.util.PDFUtil;
@@ -696,7 +699,8 @@ public class PDF extends BodyTagImpl implements Constants {
 		}
 
 		try {
-			PDFUtil.concat(new PDFStruct[] { doc }, os, true, true, true, version);
+			if (flatten) writeFlattened(doc, os);
+			else PDFUtil.concat(new PDFStruct[] { doc }, os, true, true, true, version);
 		}
 		finally {
 			Util.closeEL(os);
@@ -705,8 +709,31 @@ public class PDF extends BodyTagImpl implements Constants {
 			}
 		}
 		this.overwrite = true;
+		// the flattened output keeps the document info already; setInfo re-reads [source] and would
+		// overwrite the flattened destination with the unflattened source again
+		if (flatten) return;
 		this.info = doc.getInfo();
 		doActionSetInfo();
+	}
+
+	/**
+	 * writes the document with all form fields flattened into the page content. Done with PDFBox
+	 * directly, because concat (PdfCopy) re-imports the widget annotations and the fields come back.
+	 */
+	private void writeFlattened(PDFStruct doc, OutputStream os) throws IOException {
+		try (PDDocument pdDoc = doc.toPDDocument()) {
+			PDDocumentCatalog catalog = pdDoc.getDocumentCatalog();
+			PDAcroForm acroForm = catalog.getAcroForm(null);
+			if (acroForm != null) {
+				acroForm.flatten(acroForm.getFields(), true);
+				// PDFBOX-5962 (3.0.4+): after flatten() the COS /Fields array can survive the save and
+				// the form is resurrected on reload; a flattened document has no form, so drop it
+				catalog.setAcroForm(null);
+			}
+			// version is the minor PDF version as a char ('4' for 1.4), 0 keeps the source version
+			if (version != 0) pdDoc.setVersion(Float.parseFloat("1." + version));
+			pdDoc.save(os);
+		}
 	}
 
 	private void doActionAddHeaderFooter(boolean isHeader) throws PageException, IOException, DocumentException {
