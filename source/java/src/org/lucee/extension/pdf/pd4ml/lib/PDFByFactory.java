@@ -26,6 +26,9 @@ public class PDFByFactory {
 				}
 			}
 		}
-		return instance.newInstance();
+		PDFBy pdf = instance.newInstance();
+		// every render gets a new PD4ML instance, the license (if any) is applied to each of them
+		pdf.applyLicense(config);
+		return pdf;
 	}
 }

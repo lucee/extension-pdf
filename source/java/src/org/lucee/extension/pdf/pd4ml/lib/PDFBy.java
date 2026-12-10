@@ -44,4 +44,9 @@ public interface PDFBy {
 
 	public void setPageFooter(PDFPageMark footer) throws PageException;
 
+	/**
+	 * apply the optional PD4ML license (LDEV-7118) to this instance, never throws
+	 */
+	public void applyLicense(lucee.runtime.config.Config config);
+
 }
