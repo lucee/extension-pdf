@@ -337,38 +337,57 @@ public class PDFUtil {
 		List bookmarks = new ArrayList();
 		java.util.Set<Integer> usedReaderIndexes = new java.util.HashSet<>();
 
+		List<String[]> explicit = doc.getExplicitBookmarks();
+		List<String[]> order = doc.getOutlineOrder();
+		if (doHtmlBookmarks && doc.hasExplicitBookmarks() && !order.isEmpty()) {
+			// explicit and heading bookmarks in the order they appear in the document
+			// the outline Flying Saucer wrote has the same order, so the position is the outline index
+			for (int i = 0; i < order.size(); i++) {
+				String[] entry = order.get(i);
+				Map bm = "explicit".equals(entry[2]) ? explicitBookmark(reader, fromReader, usedReaderIndexes, entry, i) : headingBookmark(reader, fromReader, usedReaderIndexes, entry);
+				if (bm != null) bookmarks.add(bm);
+			}
+			return bookmarks.isEmpty() ? null : bookmarks;
+		}
+
 		if (doc.hasExplicitBookmarks()) {
-			List<String[]> explicit = doc.getExplicitBookmarks();
 			for (int i = 0; i < explicit.size(); i++) {
-				String[] entry = explicit.get(i);
-				Map bm = findBookmarkByTitle(fromReader, entry[0], usedReaderIndexes);
-				if (bm == null && fromReader != null && i < fromReader.size()) {
-					bm = new HashMap((Map) fromReader.get(i));
-					bm.put("Title", entry[0]);
-					usedReaderIndexes.add(Integer.valueOf(i));
-				}
-				if (bm == null) {
-					int page = resolveNamedDestinationPage(reader, entry[1]);
-					if (page <= 0) page = resolveNamedDestinationPage(reader, "#" + entry[1]);
-					if (page > 0) bm = generateGoToBookMark(entry[0], page);
-				}
+				Map bm = explicitBookmark(reader, fromReader, usedReaderIndexes, explicit.get(i), i);
 				if (bm != null) bookmarks.add(bm);
 			}
 		}
 
 		if (doHtmlBookmarks) {
 			for (String[] entry: doc.getHeadingBookmarks()) {
-				Map bm = findBookmarkByTitle(fromReader, entry[0], usedReaderIndexes);
-				if (bm == null) {
-					int page = resolveNamedDestinationPage(reader, entry[1]);
-					if (page <= 0) page = resolveNamedDestinationPage(reader, "#" + entry[1]);
-					if (page > 0) bm = generateGoToBookMark(entry[0], page);
-				}
+				Map bm = headingBookmark(reader, fromReader, usedReaderIndexes, entry);
 				if (bm != null) bookmarks.add(bm);
 			}
 		}
 
 		return bookmarks.isEmpty() ? null : bookmarks;
+	}
+
+	private static Map explicitBookmark(PdfReader reader, List fromReader, java.util.Set<Integer> usedReaderIndexes, String[] entry, int index) throws IOException {
+		Map bm = findBookmarkByTitle(fromReader, entry[0], usedReaderIndexes);
+		if (bm == null && fromReader != null && index < fromReader.size()) {
+			bm = new HashMap((Map) fromReader.get(index));
+			bm.put("Title", entry[0]);
+			usedReaderIndexes.add(Integer.valueOf(index));
+		}
+		if (bm == null) bm = bookmarkFromNamedDestination(reader, entry);
+		return bm;
+	}
+
+	private static Map headingBookmark(PdfReader reader, List fromReader, java.util.Set<Integer> usedReaderIndexes, String[] entry) throws IOException {
+		Map bm = findBookmarkByTitle(fromReader, entry[0], usedReaderIndexes);
+		if (bm == null) bm = bookmarkFromNamedDestination(reader, entry);
+		return bm;
+	}
+
+	private static Map bookmarkFromNamedDestination(PdfReader reader, String[] entry) throws IOException {
+		int page = resolveNamedDestinationPage(reader, entry[1]);
+		if (page <= 0) page = resolveNamedDestinationPage(reader, "#" + entry[1]);
+		return page > 0 ? generateGoToBookMark(entry[0], page) : null;
 	}
 
 	private static Map findBookmarkByTitle(List fromReader, String title, java.util.Set<Integer> usedReaderIndexes) {
