@@ -403,22 +403,54 @@ public final class FSPDFDocument extends PDFDocument {
 
 		if (!doHtml) return;
 
-		List<Element> headings = new ArrayList<>();
-		collectHeadingsInOrder(body, headings);
+		// explicit and heading bookmarks in the order they appear in the document
+		List<Element> nodes = new ArrayList<>();
+		collectBookmarkNodesInOrder(body, nodes);
+
+		boolean mixed = bookmarksEl != null;
+		if (mixed) {
+			java.util.Set<String> anchors = new java.util.HashSet<>();
+			for (Element node: nodes) {
+				if ("a".equals(node.getTagName())) anchors.add(node.getAttribute("id"));
+			}
+			// an explicit bookmark without anchor in the body keeps its place in front
+			for (String[] entry: explicit) {
+				if (!anchors.contains(entry[1])) addOutlineEntry(entry[0], entry[1], true);
+			}
+		}
+		java.util.Map<String, String[]> explicitById = new java.util.HashMap<>();
+		for (String[] entry: explicit) {
+			explicitById.put(entry[1], entry);
+		}
 
 		int idx = 0;
-		for (Element heading: headings) {
-			String text = heading.getTextContent();
+		for (Element node: nodes) {
+			if ("a".equals(node.getTagName())) {
+				String[] entry = explicitById.get(node.getAttribute("id"));
+				if (entry != null && mixed) addOutlineEntry(entry[0], entry[1], true);
+				continue;
+			}
+			String text = node.getTextContent();
 			if (text != null) text = text.trim();
 			if (Util.isEmpty(text)) continue;
-			String id = heading.getAttribute("id");
+			String id = node.getAttribute("id");
 			if (Util.isEmpty(id)) {
 				id = "pdf-heading-" + idx++;
-				heading.setAttribute("id", id);
+				node.setAttribute("id", id);
 			}
 			addHeadingBookmark(text, id);
-			if (bookmarksEl != null) {
-				appendBookmarkElement(bookmarksEl, text, id);
+			if (mixed) addOutlineEntry(text, id, false);
+		}
+
+		// the head <bookmarks> element is only written when there are explicit bookmarks; without it
+		// Flying Saucer builds the outline from the headings
+		if (mixed) {
+			// rebuild it in document order
+			while (bookmarksEl.getFirstChild() != null) {
+				bookmarksEl.removeChild(bookmarksEl.getFirstChild());
+			}
+			for (String[] entry: getOutlineOrder()) {
+				appendBookmarkElement(bookmarksEl, entry[0], entry[1]);
 			}
 		}
 	}
@@ -444,16 +476,20 @@ public final class FSPDFDocument extends PDFDocument {
 		bookmarksEl.appendChild(bm);
 	}
 
-	private static void collectHeadingsInOrder(Node node, List<Element> out) {
+	private static void collectBookmarkNodesInOrder(Node node, List<Element> out) {
 		if (node instanceof Element) {
-			String tag = ((Element) node).getTagName();
+			Element el = (Element) node;
+			String tag = el.getTagName();
 			if (tag != null && tag.length() == 2 && tag.charAt(0) == 'h' && tag.charAt(1) >= '1' && tag.charAt(1) <= '6') {
-				out.add((Element) node);
+				out.add(el);
+			}
+			else if ("a".equals(tag) && el.getAttribute("id").startsWith("luceebm")) {
+				out.add(el);
 			}
 		}
 		NodeList children = node.getChildNodes();
 		for (int i = 0; i < children.getLength(); i++) {
-			collectHeadingsInOrder(children.item(i), out);
+			collectBookmarkNodesInOrder(children.item(i), out);
 		}
 	}
 

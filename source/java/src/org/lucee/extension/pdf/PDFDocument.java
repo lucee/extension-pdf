@@ -189,6 +189,8 @@ public abstract class PDFDocument {
 	private List<Resource> tempFiles = new ArrayList<>();
 	private final List<String[]> htmlBookmarks = new ArrayList<>();
 	private final List<String[]> headingBookmarks = new ArrayList<>();
+	// explicit and heading bookmarks in document order: {name, anchor id, "explicit" or "heading"}
+	private final List<String[]> outlineOrder = new ArrayList<>();
 
 	public static final int TYPE_NONE = 0;
 	public static final int TYPE_FS = 1; // AKA "modern"
@@ -928,6 +930,19 @@ public abstract class PDFDocument {
 
 	protected final void clearHeadingBookmarks() {
 		headingBookmarks.clear();
+		outlineOrder.clear();
+	}
+
+	protected final void addOutlineEntry(String name, String id, boolean explicit) {
+		outlineOrder.add(new String[] { name, id, explicit ? "explicit" : "heading" });
+	}
+
+	/**
+	 * @return the explicit (cfdocumentitem) and heading bookmarks in the order they appear in the
+	 *         document, empty when the document has no heading bookmarks or no explicit bookmarks
+	 */
+	public final List<String[]> getOutlineOrder() {
+		return outlineOrder;
 	}
 
 	protected final void addHeadingBookmark(String name, String id) {

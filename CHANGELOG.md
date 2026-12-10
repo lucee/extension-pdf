@@ -168,6 +168,7 @@ Child tag of cfpdfform for specifying form field values.
 ### Bookmarks
 
 - **HTML heading bookmarks**: `htmlbookmark=true` creates the outline from `<h1>`–`<h6>`, using Flying Saucer's `<bookmarks>` support, so entries point to the rendered page.
+- **Explicit and heading bookmarks keep the document order**: with `htmlbookmark=true`, `cfdocumentitem type="bookmark"` entries and heading entries are in the order they appear in the document; the explicit entries used to come first (LDEV-7123).
 - **Merge keeps bookmarks**: `cfpdf action="merge"` with `keepbookmark=true` keeps the bookmarks of all sources, shifts them by each source's page offset, and drops bookmarks to pages that are excluded.
 
 ### cfdocument
