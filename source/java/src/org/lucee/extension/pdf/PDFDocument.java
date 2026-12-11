@@ -1052,6 +1052,17 @@ public abstract class PDFDocument {
 					Resource res = engine.getCastUtil().toResource(src, null);
 					if (res != null) e.setAttribute("src", toLocalSource(engine, res));
 				}
+				else if (engine.getStringUtil().startsWithIgnoreCase(src.trim(), "data:image/svg+xml;base64,")) {
+					String cleanSrc = cleanBase64Image(src);
+					String b64Data = cleanSrc.substring("data:image/svg+xml;base64,".length());
+					byte[] svgBytes = java.util.Base64.getDecoder().decode(b64Data);
+
+					Resource tmp = engine.getResourceUtil().getTempDirectory().getRealResource(uid() + ".svg");
+					engine.getIOUtil().copy(new java.io.ByteArrayInputStream(svgBytes), tmp, true);
+					tempFiles.add(tmp);
+
+					e.setAttribute("src", ((File) tmp).toURI().toURL().toString());
+				}
 				else e.setAttribute("src", cleanBase64Image(src));
 			}
 			catch (Exception mue) {}
