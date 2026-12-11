@@ -833,11 +833,13 @@ public final class Document extends BodyTagImpl implements AbsDoc {
 			renderUpdate(pdf, null);
 		}
 		else {
+			// encrypt first, so Content-Length matches the bytes actually written
+			pdf = applyEncryption(pdf);
 			handleHttpResponse(pdf, saveAsName);
 
 			OutputStream os = getOutputStream();
 			try {
-				renderUpdate(pdf, os);
+				writeOut(pdf, os);
 			}
 			finally {
 				try {
@@ -1033,7 +1035,13 @@ public final class Document extends BodyTagImpl implements AbsDoc {
 	}
 
 	private void renderUpdate(byte[] pdf, OutputStream os) throws Exception {
+		writeOut(applyEncryption(pdf), os);
+	}
 
+	/**
+	 * applies permission/encryption (if defined) and returns the final PDF bytes
+	 */
+	private byte[] applyEncryption(byte[] pdf) throws Exception {
 		// permission/encryption
 		if (PDFDocument.ENC_NONE != encryption) {
 			boolean userEmpty = Util.isEmpty(userpassword);
@@ -1065,7 +1073,10 @@ public final class Document extends BodyTagImpl implements AbsDoc {
 				pdf = baos.toByteArray();
 			}
 		}
+		return pdf;
+	}
 
+	private void writeOut(byte[] pdf, OutputStream os) throws Exception {
 		// write out
 		if (os != null) Util.copy(new ByteArrayInputStream(pdf), os, true, false);
 		if (!Util.isEmpty(name)) {
