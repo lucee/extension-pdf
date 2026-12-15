@@ -1057,7 +1057,7 @@ public abstract class PDFDocument {
 					int commaIdx = trimmed.indexOf(',');
 					if (commaIdx > 0) {
 						String header = trimmed.substring(0, commaIdx).toLowerCase();
-						// Zagotovi, da je MIME tip res image/svg+xml (in ne npr. image/svg+xml-nekaj)
+						// Make sure the media type is exactly image/svg+xml
 						if (header.equals("data:image/svg+xml") || header.startsWith("data:image/svg+xml;")) {
 							String payload = trimmed.substring(commaIdx + 1);
 							byte[] svgBytes;
@@ -1067,7 +1067,7 @@ public abstract class PDFDocument {
 								svgBytes = java.util.Base64.getMimeDecoder().decode(payload);
 							}
 							else {
-								// Ohrani dobesedne znake '+' v URL-kodiranih SVG-jih
+								// Keep literal '+' characters in URL-encoded SVGs
 								String decoded = java.net.URLDecoder.decode(payload.replace("+", "%2B"), java.nio.charset.StandardCharsets.UTF_8.name());
 								svgBytes = decoded.getBytes(java.nio.charset.StandardCharsets.UTF_8);
 							}

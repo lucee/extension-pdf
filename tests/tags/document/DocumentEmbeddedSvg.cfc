@@ -68,6 +68,9 @@ component extends="org.lucee.cfml.test.LuceeTestCase" labels="pdf" {
 	}
 
 	function afterAll() {
-		// leave artifacts for inspection
+		var parentDir = getDirectoryFromPath( getCurrentTemplatePath() ) & "DocumentEmbeddedSvg/";
+		if ( directoryExists( parentDir ) ) {
+			directoryDelete( parentDir, true );
+		}
 	}
 }
