@@ -12,8 +12,7 @@
         <goal>install</goal>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.build.timestamp.format>yyyy-MM-dd HH:mm:ss</maven.build.timestamp.format>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <maven.compiler.release>21</maven.compiler.release>
         <id>66E312DD-D083-27C0-64189D16753FD6F0</id>
         <image>https://raw.githubusercontent.com/lucee/extension-pdf/master/source/images/logo.png</image>
         <buildDate>${maven.build.timestamp}</buildDate>
