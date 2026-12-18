@@ -1052,6 +1052,34 @@ public abstract class PDFDocument {
 					Resource res = engine.getCastUtil().toResource(src, null);
 					if (res != null) e.setAttribute("src", toLocalSource(engine, res));
 				}
+				else if (engine.getStringUtil().startsWithIgnoreCase(src.trim(), "data:image/svg+xml")) {
+					String trimmed = src.trim();
+					int commaIdx = trimmed.indexOf(',');
+					if (commaIdx > 0) {
+						String header = trimmed.substring(0, commaIdx).toLowerCase();
+						// Make sure the media type is exactly image/svg+xml
+						if (header.equals("data:image/svg+xml") || header.startsWith("data:image/svg+xml;")) {
+							String payload = trimmed.substring(commaIdx + 1);
+							byte[] svgBytes;
+
+							if (header.endsWith(";base64")) {
+								// MimeDecoder ignores line breaks and whitespace inside the base64 payload
+								svgBytes = java.util.Base64.getMimeDecoder().decode(payload);
+							}
+							else {
+								// Keep literal '+' characters in URL-encoded SVGs
+								String decoded = java.net.URLDecoder.decode(payload.replace("+", "%2B"), java.nio.charset.StandardCharsets.UTF_8.name());
+								svgBytes = decoded.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+							}
+
+							Resource tmp = engine.getResourceUtil().getTempDirectory().getRealResource(uid() + ".svg");
+							engine.getIOUtil().copy(new java.io.ByteArrayInputStream(svgBytes), tmp, true);
+							tempFiles.add(tmp);
+
+							e.setAttribute("src", ((File) tmp).toURI().toURL().toString());
+						}
+					}
+				}
 				else e.setAttribute("src", cleanBase64Image(src));
 			}
 			catch (Exception mue) {}
