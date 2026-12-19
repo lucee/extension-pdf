@@ -2,7 +2,7 @@
 
 ## v3.0
 
-Requires **Lucee 7.1+** and **Java 21**. `cfdocument` keeps the Flying Saucer renderer, updated to 10.3 and now on OpenPDF instead of iText 2. All `cfpdf`/`cfpdfform` work is done with PDFBox 3. The commercial PD4ML ("classic") engine is gone.
+Requires **Lucee 7.1+** and **Java 21**. `cfdocument` keeps the Flying Saucer renderer, updated to 10.8.0 (adding direct vector SVG rendering and CSS line-breaking fixes) and now on OpenPDF instead of iText 2. All `cfpdf`/`cfpdfform` work is done with PDFBox 3. The commercial PD4ML ("classic") engine is gone.
 
 ### Breaking Changes
 
@@ -15,7 +15,7 @@ Requires **Lucee 7.1+** and **Java 21**. `cfdocument` keeps the Flying Saucer re
 
 | Component | Version | Purpose |
 |-----------|---------|---------|
-| Flying Saucer | 10.3.0 | HTML/CSS rendering for `cfdocument` |
+| Flying Saucer | 10.8.0 | HTML/CSS rendering for `cfdocument` |
 | OpenPDF | 3.0.5 | PDF output of the renderer, merge/concat, watermark/header/footer stamping |
 | PDFBox | 3.0.7 | `cfpdf` / `cfpdfform` actions (text, images, forms, attachments, signatures, optimize, ...) |
 | xmpbox | 3.0.7 | PDF/A detection (XMP metadata) |
