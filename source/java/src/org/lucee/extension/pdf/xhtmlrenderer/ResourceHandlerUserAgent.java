@@ -39,7 +39,7 @@ public final class ResourceHandlerUserAgent extends TimeoutUserAgent {
 	private final PageContext pc;
 
 	public ResourceHandlerUserAgent(ITextOutputDevice outputDevice, int dotsPerPixel, int timeoutMillis, PDFDocument document, PageContext pc) {
-		super(outputDevice, dotsPerPixel, timeoutMillis);
+		super(outputDevice, dotsPerPixel, timeoutMillis, pc);
 		this.document = document;
 		this.pc = pc;
 	}
