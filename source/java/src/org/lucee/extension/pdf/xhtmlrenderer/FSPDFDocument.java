@@ -73,7 +73,7 @@ public final class FSPDFDocument extends PDFDocument {
 		ITextOutputDevice outputDevice = new ITextOutputDevice(ITextRenderer.DEFAULT_DOTS_PER_POINT);
 		TimeoutUserAgent fsUserAgent = hasResourceHandler()
 				? new ResourceHandlerUserAgent(outputDevice, ITextRenderer.DEFAULT_DOTS_PER_PIXEL, getRemoteTimeoutMillis(), this, pc)
-				: new TimeoutUserAgent(outputDevice, ITextRenderer.DEFAULT_DOTS_PER_PIXEL, getRemoteTimeoutMillis());
+				: new TimeoutUserAgent(outputDevice, ITextRenderer.DEFAULT_DOTS_PER_PIXEL, getRemoteTimeoutMillis(), pc);
 		ITextRenderer renderer = new ITextRenderer(ITextRenderer.DEFAULT_DOTS_PER_POINT, ITextRenderer.DEFAULT_DOTS_PER_PIXEL, outputDevice, fsUserAgent);
 
 		// prepare(fontDirectory, "fs.properties");
@@ -159,7 +159,7 @@ public final class FSPDFDocument extends PDFDocument {
 		else log.log(Log.LEVEL_DEBUG, "pdf", "cfdocument fontdirectory: ignoring [" + file.getAbsolutePath() + "], not a loadable font: " + e.getMessage());
 	}
 
-	private static Log getPdfLog(PageContext pc) {
+	static Log getPdfLog(PageContext pc) {
 		if (pc == null) return null;
 		Log log = pc.getConfig().getLog("pdf");
 		if (log == null) log = pc.getConfig().getLog("application");
